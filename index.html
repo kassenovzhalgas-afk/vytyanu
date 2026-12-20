@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Вытяну? — сколько нужно на СОч</title>
+<meta name="description" content="Сколько баллов нужно на СОч, чтобы вытянуть четвертную на «5», насколько это реально и как распределить часы подготовки. Работает без интернета, на русском и казахском.">
+<meta name="claude:search" content="Вытяну? школьный помощник: четвертная оценка, ФО СОр СОч, ҚБ ББЖБ ТЖБ, сколько баллов нужно на СОч, план подготовки по часам, Казахстан">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1b1e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Вытяну?">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <a class="logo" href="#subj" data-tab="subj">
+    <svg class="mk final" viewBox="0 0 100 100" aria-hidden="true"><path class="ring" d="M52 9C79 8 94 28 92 53C90 79 67 93 46 91C21 89 7 70 9 47C11 24 31 10 61 13"/><path class="dg" d="M63 30.5L41.5 31.5L38.5 50C45 46 55 45.5 61 49.5C67.5 54 67 66 60 71C53 76 43.5 75.5 37.5 70"/></svg>
+    <span>Вытяну?</span>
+  </a>
+  <nav class="tabs">
+    <button type="button" data-tab="subj" data-i18n="tabSubj">Предметы</button>
+    <button type="button" data-tab="plan" data-i18n="tabPlan">План</button>
+    <button type="button" data-tab="how" data-i18n="tabHow">Как считаем</button>
+  </nav>
+  <span class="sp"></span>
+  <button type="button" class="tool" data-act="import" data-i18n-aria="btnImport" aria-label="Вставить оценки">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 3.5h6v3H9zM8.5 12h7M8.5 16h4.5"/></svg>
+    <span data-i18n="btnImport">Вставить оценки</span>
+  </button>
+  <button type="button" class="tool" data-act="report" data-i18n-aria="btnReport" aria-label="Отчёт родителям">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L10 14M20.5 3.5l-6.5 17-4-6.5-6.5-4z"/></svg>
+    <span data-i18n="btnReport">Отчёт родителям</span>
+  </button>
+  <div class="lang" role="group" data-i18n-aria="langAria" aria-label="Язык интерфейса">
+    <button type="button" data-lang="ru" lang="ru">Рус</button>
+    <button type="button" data-lang="kk" lang="kk">Қаз</button>
+  </div>
+</header>
+
+<main>
+  <section id="v-subj" class="subj">
+    <aside class="pane">
+      <div class="pane-h"><h1 data-i18n="listH">Мои предметы</h1></div>
+      <div id="list"></div>
+      <button type="button" class="btn add-row" data-act="add">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-i18n="add">Добавить предмет</span>
+      </button>
+      <div class="pane-act">
+        <button type="button" class="link" data-act="import" data-i18n="btnImportLong">Вставить оценки текстом</button>
+        <button type="button" class="link" data-act="demo" data-i18n="loadDemo">Показать пример</button>
+        <button type="button" class="link danger" data-act="clear" data-i18n="clearAll">Удалить все</button>
+      </div>
+    </aside>
+    <div class="detail">
+      <div id="dhead"></div>
+      <div id="peek" class="peek"></div>
+      <div id="result" class="result"></div>
+      <div id="editor" class="editor"></div>
+    </div>
+  </section>
+  <section id="v-plan" class="view" hidden></section>
+  <section id="v-how" class="view" hidden></section>
+  <noscript><p class="blank">Для расчётов нужен включённый JavaScript.</p></noscript>
+</main>
+
+<nav class="tabbar">
+  <button type="button" data-tab="subj"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11M4 6.5h1M4 12h1M4 17.5h1"/></svg><span data-i18n="tabSubj">Предметы</span></button>
+  <button type="button" data-tab="plan"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5V12l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg><span data-i18n="tabPlan">План</span></button>
+  <button type="button" data-tab="how"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.5 5.3 8.3 4.5 4 4.5v14c4.3 0 6.5.8 8 2 1.5-1.2 3.7-2 8-2v-14c-4.3 0-6.5.8-8 2zM12 6.5v14"/></svg><span data-i18n="tabHowShort">Как считаем</span></button>
+</nav>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<p id="live" class="sr" aria-live="polite"></p>
+<dialog id="dlg"></dialog>
+
+<script src="js/core.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
