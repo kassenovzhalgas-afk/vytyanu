@@ -24,7 +24,6 @@
   <nav class="tabs">
     <button type="button" data-tab="subj" data-i18n="tabSubj">Предметы</button>
     <button type="button" data-tab="plan" data-i18n="tabPlan">План</button>
-    <button type="button" data-tab="how" data-i18n="tabHow">Как считаем</button>
   </nav>
   <span class="sp"></span>
   <button type="button" class="tool" data-act="import" data-i18n-aria="btnImport" aria-label="Вставить оценки">
@@ -51,7 +50,6 @@
         <span data-i18n="add">Добавить предмет</span>
       </button>
       <div class="pane-act">
-        <button type="button" class="link" data-act="import" data-i18n="btnImportLong">Вставить оценки текстом</button>
         <button type="button" class="link" data-act="demo" data-i18n="loadDemo">Показать пример</button>
         <button type="button" class="link danger" data-act="clear" data-i18n="clearAll">Удалить все</button>
       </div>
@@ -64,14 +62,12 @@
     </div>
   </section>
   <section id="v-plan" class="view" hidden></section>
-  <section id="v-how" class="view" hidden></section>
   <noscript><p class="blank">Для расчётов нужен включённый JavaScript.</p></noscript>
 </main>
 
 <nav class="tabbar">
   <button type="button" data-tab="subj"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11M4 6.5h1M4 12h1M4 17.5h1"/></svg><span data-i18n="tabSubj">Предметы</span></button>
   <button type="button" data-tab="plan"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5V12l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg><span data-i18n="tabPlan">План</span></button>
-  <button type="button" data-tab="how"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.5 5.3 8.3 4.5 4 4.5v14c4.3 0 6.5.8 8 2 1.5-1.2 3.7-2 8-2v-14c-4.3 0-6.5.8-8 2zM12 6.5v14"/></svg><span data-i18n="tabHowShort">Как считаем</span></button>
 </nav>
 
 <div id="toast" class="toast" role="status" hidden></div>

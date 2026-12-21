@@ -3,14 +3,15 @@
 'use strict';
 const C = window.VytyanuCore, I = window.VytyanuI18n;
 const KEY = 'vytyanu.v1';   // тот же ключ, что в v3: после обновления оценки ученика не пропадают
-const RULES = { ru: 'https://adilet.zan.kz/rus/docs/V080005191_', kk: 'https://adilet.zan.kz/kaz/docs/V080005191_' };
-const TABS = ['subj', 'plan', 'how'];
+const TABS = ['subj', 'plan'];
 
 /* ================= Состояние ================= */
 const defaultLang = () => (/^kk/i.test(navigator.language || '') ? 'kk' : 'ru');
 const today = () => C.isoDate(new Date());
 const newDemo = (lang) => Object.assign(C.demo(I.DEMO_NAMES[lang], today()), { lang });
-function load() {
+// веса — только по приказу: настройки больше нет, и сохранённые «свои» веса не должны тихо менять расчёт
+function load() { return Object.assign(read(), { w: { ...C.PRESETS.mon }, preset: 'mon' }); }
+function read() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
@@ -31,8 +32,8 @@ function load() {
 }
 let state = load();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* приватный режим: просто не запоминаем */ } }
-// то, что не нужно хранить: открытый экран, положение ползунка «а если», раскрытые пояснения
-const ui = { tab: 'subj', open: false, pushed: false, whatIf: {}, mark: '', undo: null, foList: false, install: null, imp: null, ex: {}, ask: null, live: '', canvas: null };
+// то, что не нужно хранить: открытый экран, положение ползунка «а если»
+const ui = { tab: 'subj', open: false, pushed: false, whatIf: {}, mark: '', undo: null, foList: false, imp: null, ask: null, live: '', canvas: null };
 
 /* ================= Тексты и форматы ================= */
 function t(k, ...a) {
@@ -154,9 +155,7 @@ function renderList() {
 
 /* ================= Редактор предмета ================= */
 function chips(s) {
-  return s.fo.length
-    ? s.fo.map((m, i) => '<button class="chip" data-act="fo-del" data-i="' + i + '" aria-label="' + esc(t('foDelAria', m)) + '">' + m + '</button>').join('')
-    : '<span class="muted">' + esc(t('foNone')) + '</span>';
+  return s.fo.map((m, i) => '<button class="chip" data-act="fo-del" data-i="' + i + '" aria-label="' + esc(t('foDelAria', m)) + '">' + m + '</button>').join('');
 }
 function field(id, label, value, f, mode) {
   return '<label class="field" for="' + id + '"><span>' + esc(label) + '</span><input class="num" id="' + id + '" type="text" inputmode="' + (mode || 'decimal') +
@@ -169,9 +168,9 @@ function renderEditor() {
   const FO = t('FO'), SOR = t('SOR'), SOCH = t('SOCH');
   head.innerHTML = '<button class="back" data-act="back">' + ICON.back + '<span>' + esc(t('back')) + '</span></button>' +
     '<input id="sName" class="title-in" data-f="name" value="' + esc(s.name) + '" placeholder="' + esc(t('namePh')) + '" maxlength="40" autocomplete="off" aria-label="' + esc(t('namePh')) + '">';
-  let h = '';
+  let h = '<div class="secs">';   // ФО, СОр и СОч — одна карточка с разделителями
 
-  h += '<section class="sec"><div class="sh"><h3>' + FO + ' <small>' + esc(t('foSub')) + '</small></h3><output id="foCalc"></output></div>' +
+  h += '<section class="sec"><div class="sh"><h3>' + FO + '</h3><output id="foCalc"></output></div>' +
     '<div class="chips" id="foChips">' + chips(s) + '</div>' +
     '<div class="keys" role="group" aria-label="' + esc(t('foKeys')) + '">' +
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => '<button class="key" data-act="fo-add" data-n="' + n + '" aria-label="' + esc(t('foAddAria', n)) + '">' + n + '</button>').join('') + '</div>' +
@@ -179,19 +178,18 @@ function renderEditor() {
       ? '<div class="inline"><input id="foText" type="text" inputmode="numeric" autocomplete="off" placeholder="' + esc(t('foListPh')) + '" aria-label="' + esc(t('foList')) + '"><button class="btn" data-act="fo-text">' + esc(t('foListAdd')) + '</button></div>'
       : '<button class="link" data-act="fo-list">' + esc(t('foList')) + '</button>') + '</section>';
 
-  h += '<section class="sec"><div class="sh"><h3>' + SOR + ' <small>' + esc(t('sorSub')) + '</small></h3><output id="sorCalc"></output></div>' +
+  h += '<section class="sec"><div class="sh"><h3>' + SOR + '</h3><output id="sorCalc"></output></div>' +
     (s.sor.length ? '<div class="rows">' + s.sor.map((r, i) => '<div class="row"><span class="rn">' + SOR + ' ' + (i + 1) + '</span>' +
       '<input class="num" id="sorGot' + i + '" type="text" inputmode="decimal" autocomplete="off" data-f="sor-got" data-i="' + i + '" value="' + esc(v(r.got)) + '" placeholder="' + esc(t('ptsPh')) + '" aria-label="' + esc(SOR + ' ' + (i + 1) + ': ' + t('ptsPh')) + '">' +
       '<span class="of">' + esc(t('of')) + '</span>' +
       '<input class="num" id="sorMax' + i + '" type="text" inputmode="decimal" autocomplete="off" data-f="sor-max" data-i="' + i + '" value="' + esc(v(r.max)) + '" placeholder="' + esc(t('maxPh')) + '" aria-label="' + esc(SOR + ' ' + (i + 1) + ': ' + t('maxPh')) + '">' +
       '<button class="x" data-act="sor-del" data-i="' + i + '" aria-label="' + esc(t('sorDelAria', i + 1)) + '">×</button></div>').join('') + '</div>'
-      : '<p class="muted gap">' + esc(t('sorNone')) + '</p>') +
+      : '') +
     '<button class="btn" data-act="sor-add">' + ICON.plus + esc(t('sorAdd')) + '</button></section>';
 
-  h += '<section class="sec"><div class="sh"><h3>' + SOCH + ' <small>' + esc(t('sochSub')) + '</small></h3>' +
+  h += '<section class="sec"><div class="sh"><h3>' + SOCH + '</h3>' +
     '<label class="check" for="noSoch"><input type="checkbox" id="noSoch" data-f="nosoch"' + (s.hasSoch ? '' : ' checked') + '><span>' + esc(t('noSoch')) + '</span></label></div>';
-  if (!s.hasSoch) h += '<p class="muted">' + esc(t('noSochText')) + '</p>';
-  else {
+  if (s.hasSoch) {
     h += '<div class="seg" role="group" aria-label="' + esc(SOCH) + '">' +
       '<button class="' + (s.soch.done ? '' : 'on') + '" data-act="soch-done" data-v="0" aria-pressed="' + !s.soch.done + '">' + esc(t('sochAhead')) + '</button>' +
       '<button class="' + (s.soch.done ? 'on' : '') + '" data-act="soch-done" data-v="1" aria-pressed="' + s.soch.done + '">' + esc(t('sochDone')) + '</button></div><div class="fields">' +
@@ -201,15 +199,15 @@ function renderEditor() {
           '<label class="field" for="sochDate"><span>' + esc(t('sochDate')) + '</span><input class="num date" id="sochDate" type="date" data-f="soch-date" value="' + esc(s.soch.date || '') + '"></label>') +
       '</div>';
   }
-  h += '<p class="warn" id="badHint" hidden>' + esc(t('badHint')) + '</p></section>' +
+  h += '<p class="warn" id="badHint" hidden>' + esc(t('badHint')) + '</p></section></div>' +
     '<div class="ed-foot"><button class="link danger" data-act="del">' + esc(t('delSubj')) + '</button></div>';
   box.innerHTML = h;
 }
 
 /* ================= Ответ по предмету ================= */
 function verdict(s, a) {
-  if (a.kind === 'empty') return { main: t('vEmpty'), sub: t('vEmptySub') };
-  if (a.kind === 'nomax') return { main: t('vNomax'), sub: t('vNomaxSub') };
+  if (a.kind === 'empty') return { main: t('vEmpty'), sub: '' };
+  if (a.kind === 'nomax') return { main: t('vNomax'), sub: '' };
   if (a.kind === 'known') {
     if (a.grade === 5) return { main: t('vKnown', 5), sub: fmt(a.pct) + '%' };
     const nx = C.LEVELS.find((l) => l.g === a.grade + 1);
@@ -217,10 +215,7 @@ function verdict(s, a) {
   }
   if (a.best < 3) return { main: t('vBad', a.max), sub: t('vBadSub') };
   if (a.need === 0) return { main: t('vZero', a.best), sub: '' };
-  let sub = '';
-  if (a.best === 5) sub = a.needs[4] === 0 ? t('v4sure') : t('v4need', a.needs[4]);
-  else sub = t('vNoNext', a.best + 1);
-  return { main: t('vNeed', a.best, a.need, a.max), sub };
+  return { main: t('vNeed', a.best, a.need, a.max), sub: '' };   // что нужно на «4» и «3» — в лесенке ниже
 }
 function needsHtml(s, a) {
   const L = C.levelPct(s), k = L ? C.usualPts(L, a.max) : null;
@@ -233,17 +228,6 @@ function needsHtml(s, a) {
       '<div class="meter"><i style="width:' + w.toFixed(1) + '%"></i>' + (k !== null ? '<b style="left:' + (k / a.max * 100).toFixed(1) + '%"></b>' : '') + '</div></div></li>';
   }).join('');
   return '<ul class="needs">' + rows + '</ul>' + (k !== null ? '<p class="legend"><b></b>' + esc(t('usual', k, a.max)) + '</p>' : '');
-}
-function realHtml(s, a) {
-  if (a.best < 3 || a.need === 0) return '';
-  const L = C.levelPct(s);
-  if (!L) return '';
-  const k = C.usualPts(L, a.max), r = C.realism(s, a, a.best);
-  const x = fmt(Math.max(1, Math.round(r.gap)), 0);
-  let v = r.c === 'ok' ? t('realOk', a.best) : r.c === 'mid' ? t('realMid', a.best, x) : t('realHard', a.best, x);
-  if (r.c !== 'ok') { const sg = C.safeGoal(s, a, a.best); if (sg) v += t('realSafe', sg, a.needs[sg]); }
-  return '<section class="real ' + r.c + '" id="real"><h3>' + esc(t('realH')) + '</h3><p>' + t(L.src === 'sor' ? 'realSor' : 'realFo', fmt(L.p), k, a.max) + '</p>' +
-    '<p class="rv">' + esc(v) + '</p></section>';
 }
 function zones(s, a, val) {
   const cuts = [{ g: 2, at: 0 }];
@@ -275,24 +259,6 @@ function updWhatIf(s) {
   $('#wiZones').innerHTML = zones(s, a, v);
   $('#wiOut').innerHTML = wiOut(s, v);
 }
-function explainHtml(s, a) {
-  const pend = a.kind === 'pending';
-  const ps = C.parts(s, pend ? 0 : (s.hasSoch ? s.soch.got : null), state.w);
-  const sw = ps.reduce((x, p) => x + p.w, 0);
-  if (!sw || a.kind === 'empty') return '';
-  const lines = ps.map((p) => '<li><span>' + t(p.k) + ' ' + (pend && p.k === 'SOCH' ? 'x' : fmt(p.p) + '%') + '</span><span>× ' + fmt(p.w / sw * 100) + '%</span></li>').join('');
-  const tail = a.kind === 'known' ? '<p class="fxr">= <b>' + fmt(a.pct) + '%</b> → ' + qg(a.grade) + '</p>'
-    : (a.pct !== null && a.pct !== undefined ? '<p class="fxr">' + t('exNow', fmt(a.pct)) + '</p>' : '');
-  let h = '<details class="ex" data-ex="calc"' + (ui.ex.calc ? ' open' : '') + '><summary>' + esc(t('exCalc')) + '</summary><ul class="fx">' + lines + '</ul>' + tail + '</details>';
-  if (pend && a.best >= 3 && a.need > 0) {
-    const steps = [];
-    C.needFor(s, a.best, state.w, steps);
-    h += '<details class="ex" data-ex="bs"' + (ui.ex.bs ? ' open' : '') + '><summary>' + esc(t('exBs', a.need, a.max)) + '</summary><ol class="bs">' +
-      steps.map((st) => '<li class="' + (st.ok ? 'ok' : '') + '">' + t('bsStep', st.lo, st.hi, st.mid, fmt(st.p), st.g, st.ok) + '</li>').join('') +
-      '</ol><p class="fxr">' + t('bsDone', a.need, steps.length, a.max) + '</p></details>';
-  }
-  return h;
-}
 function renderResult() {
   const box = $('#result'), s = cur();
   if (!s) { box.innerHTML = ''; $('#peek').innerHTML = ''; return; }
@@ -302,10 +268,9 @@ function renderResult() {
   // учитель «обводит» оценку заново, только когда она поменялась
   const key = s.id + ':' + kind + ':' + g, fresh = key !== ui.mark;
   ui.mark = key;
+  // одна карточка: ответ, лесенка 5/4/3 и ползунок «а если»
   let h = '<section class="answer"><div class="verdict">' + mark(g, kind, 'lg' + (fresh ? ' draw' : '')) + '<div><h2 class="vt">' + vd.main + '</h2>' +
-    (vd.sub ? '<p class="vs">' + esc(vd.sub) + '</p>' : '') + '</div></div>' + (a.kind === 'pending' ? needsHtml(s, a) : '') + '</section>';
-  if (a.kind === 'pending') h += realHtml(s, a) + whatIfHtml(s, a);
-  h += explainHtml(s, a);
+    (vd.sub ? '<p class="vs">' + esc(vd.sub) + '</p>' : '') + '</div></div>' + (a.kind === 'pending' ? needsHtml(s, a) + whatIfHtml(s, a) : '') + '</section>';
   if (a.kind === 'pending' && a.best >= 3) h += '<button class="btn wide" data-tab="plan">' + esc(t('toPlan')) + '</button>';
   box.innerHTML = h;
   $('#peek').innerHTML = '<button class="pk" data-act="peek" tabindex="-1" aria-hidden="true">' + mark(g, kind, 'sm' + (fresh ? ' draw' : '')) + '<span>' + vd.main + '</span></button>';
@@ -344,30 +309,27 @@ function refresh() {
 
 /* ================= План подготовки ================= */
 function hoursCard() {
-  return '<section class="card hours"><div class="hq"><div><h2>' + esc(t('hoursQ')) + '</h2><p class="muted">' + esc(t('hoursSub')) + '</p></div>' +
+  return '<section class="card hours"><div class="hq"><h2>' + esc(t('hoursQ')) + '</h2>' +
     '<div class="stepper"><button class="sbtn" data-act="h-" aria-label="' + esc(t('hMinus')) + '">−</button>' +
     '<output class="hv" id="hOut"><span id="hVal">' + fmt(state.hours) + '</span><small>' + esc(t('hUnit')) + '</small></output>' +
     '<button class="sbtn" data-act="h+" aria-label="' + esc(t('hPlus')) + '">+</button></div></div>' +
     '<input type="range" id="hRange" min="0" max="' + C.MAX_HOURS + '" step="' + C.STEP + '" value="' + state.hours + '" style="--p:' + pct(state.hours, C.MAX_HOURS) + '" aria-label="' + esc(t('hoursQ')) + '">' +
     '<div class="rate"><span>' + esc(t('rateQ')) + '</span><div class="seg sm" role="group" aria-label="' + esc(t('rateQ')) + '">' +
     C.RATES.map((r) => '<button class="' + (state.rate === r ? 'on' : '') + '" data-act="rate" data-v="' + r + '" aria-pressed="' + (state.rate === r) + '">+' + r + '%</button>').join('') +
-    '</div><span class="muted">' + esc(t('rateSub')) + '</span></div></section>';
+    '</div></div></section>';
 }
 function planRows(hp) {
   const u = (r) => (r.pick ? r.pick.u : -1);
   const items = hp.rows.slice().sort((x, y) => u(y) - u(x));
   const maxU = Math.max(1, ...items.map((r) => Math.max(0, u(r))));
-  return '<section class="card"><h2>' + esc(t('planListH')) + '</h2><p class="muted small">' + esc(t('planListSub')) + '</p><ul class="prows">' + items.map((r) => {
+  return '<section class="card"><h2>' + esc(t('planListH')) + '</h2><ul class="prows">' + items.map((r) => {
     let note, g0 = '?', g1 = '?', used = 0;
     if (!r.o) note = t('prNoLevel');
     else {
-      const p = r.pick, M = r.a.max, nxt = r.o.opts.find((o) => o.g > p.g);
+      const p = r.pick, M = r.a.max;
       g0 = r.o.opts[0].g; g1 = p.g; used = p.u;
       if (p.g < 3) note = t('prBad');
-      else {
-        note = p.u > 0 ? t('prTarget', p.n, M, r.o.k) : t('prEasy', p.g);
-        if (nxt) note += ' · ' + t('prNext', nxt.g, hrs(nxt.u));
-      }
+      else note = p.u > 0 ? t('prTarget', p.n, M) : t('prEasy', p.g);
     }
     const when = r.s.soch.date ? '<span class="when">' + esc(sochWhen(r.s.soch.date)) + '</span>' : '';
     return '<li><button class="prow" data-sel="' + esc(r.s.id) + '"><span class="pn"><b>' + esc(nameOf(r.s)) + '</b>' + when + '<small>' + esc(note) + '</small>' +
@@ -391,7 +353,7 @@ function daysHtml(hp) {
   const byId = Object.fromEntries(state.subjects.map((s) => [s.id, s]));
   const dates = [...new Set(sched.map((d) => d.date).concat(Object.keys(exams)))].sort();
   return '<section class="card days"><div class="dh"><h2>' + esc(t('daysH')) + '</h2><button class="btn" data-act="ics">' + ICON.cal + esc(t('icsBtn')) + '</button></div>' +
-    '<p class="muted small">' + esc(t('daysSub')) + '</p><ol class="dlist">' + dates.map((d) => {
+    '<ol class="dlist">' + dates.map((d) => {
       const day = sched.find((x) => x.date === d);
       const items = day ? day.items.map((i) => '<span class="ditem">' + esc(nameOf(byId[i.id])) + ' <b>' + hrs(i.units) + ' ' + esc(t('hUnit')) + '</b></span>').join('') : '';
       const ex = exams[d] ? '<span class="dexam">' + esc(t('dayExam', exams[d].map(nameOf).join(', '))) + '</span>' : '';
@@ -402,20 +364,11 @@ function daysHtml(hp) {
 function summaryHtml(hp) {
   if (hp.avg === null) return '';
   return '<section class="card sum"><h2>' + esc(t('sumH')) + '</h2><div class="avg"><span class="a0"><b>' + fmt(hp.avg0, 2) + '</b><small>' + esc(t('sumBefore')) + '</small></span>' +
-    '<span class="arr" aria-hidden="true">→</span><span class="a1"><b>' + fmt(hp.avg, 2) + '</b><small>' + esc(t('sumAfter')) + '</small></span></div><p class="muted small">' + esc(t('sumUsed', hrs(hp.used), fmt(state.hours))) + '</p>' +
-    '<ul class="grades">' + state.subjects.map((s) => {
-      const r = hp.rows.find((x) => x.s === s), a = analyze(s);
-      const g = r ? (r.pick ? r.pick.g : '?') : a.kind === 'known' ? a.grade : '?';
-      return '<li>' + mark(g, r ? (r.pick ? 'maybe' : 'none') : a.kind === 'known' ? 'final' : 'none', 'sm') + '<span>' + esc(nameOf(s)) + '</span></li>';
-    }).join('') + '</ul></section>';
-}
-function dpHtml(hp) {
-  if (!hp.live) return '';
-  return '<section class="card"><h2>' + esc(t('dpH')) + '</h2><p class="muted small">' + t('dpTxt', hp.live, hp.combos, hp.cells) + '</p></section>';
+    '<span class="arr" aria-hidden="true">→</span><span class="a1"><b>' + fmt(hp.avg, 2) + '</b><small>' + esc(t('sumAfter')) + '</small></span></div><p class="muted small">' + esc(t('sumUsed', hrs(hp.used), fmt(state.hours))) + '</p></section>';
 }
 function renderPlan() {
   const box = $('#v-plan');
-  let h = '<header class="vh"><h1>' + esc(t('planH')) + '</h1><p>' + esc(t('planP')) + '</p></header>';
+  let h = '<header class="vh"><h1>' + esc(t('planH')) + '</h1></header>';
   if (!state.subjects.length) { box.innerHTML = h + '<div class="blank">' + t('planEmpty') + '</div>'; return; }
   const hp = plan();
   if (!hp.rows.length) { box.innerHTML = h + '<div class="blank">' + t('planNone') + '</div>'; return; }
@@ -428,7 +381,7 @@ function updPlan() {
   if (hv) hv.textContent = fmt(state.hours);
   if (rg) { if (Number(rg.value) !== state.hours) rg.value = state.hours; rg.style.setProperty('--p', pct(state.hours, C.MAX_HOURS)); }
   $('#planBody').innerHTML = planRows(hp) + daysHtml(hp);
-  $('#planSide').innerHTML = summaryHtml(hp) + dpHtml(hp);
+  $('#planSide').innerHTML = summaryHtml(hp);
 }
 function setHours(h) {
   state.hours = Math.min(C.MAX_HOURS, Math.max(0, Math.round(h / C.STEP) * C.STEP));
@@ -459,36 +412,6 @@ function exportIcs() {
   }
   download(new Blob([C.ics(events)], { type: 'text/calendar;charset=utf-8' }), 'vytyanu.ics');
   toast(t('icsSaved', events.length));
-}
-
-/* ================= Как считаем ================= */
-function renderHow() {
-  const w = state.w;
-  const scale = [[2, 0, 39], [3, 40, 64], [4, 65, 84], [5, 85, 100]];
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-  const install = standalone ? '<p class="muted">' + esc(t('installDone')) + '</p>'
-    : ui.install ? '<button class="btn primary" data-act="install">' + esc(t('installBtn')) + '</button>'
-      : '<p class="muted">' + esc(ios ? t('installIos') : t('installOther')) + '</p>';
-  $('#v-how').innerHTML = '<header class="vh"><h1>' + esc(t('howH')) + '</h1><p>' + esc(t('howP')) + '</p></header><div class="how">' +
-    '<article class="prose"><div class="formula" id="fx"></div>' + t('howBody', RULES[state.lang]) + '</article><aside class="hside">' +
-    '<section class="card"><h2>' + esc(t('scaleH')) + '</h2><div class="scale">' + scale.map(([g, a, b]) =>
-      '<div class="z' + g + '" style="flex:' + (b - a + 1) + '"><b>' + g + '</b><span>' + a + '–' + b + '%</span></div>').join('') + '</div>' +
-    '<p class="muted small">' + esc(t('scaleSrc')) + '</p></section>' +
-    '<section class="card"><h2>' + esc(t('weightsH')) + '</h2><p class="muted small">' + esc(t('weightsP')) + '</p><div class="presets">' +
-    Object.keys(C.PRESETS).map((k) => '<button class="btn' + (state.preset === k ? ' on' : '') + '" data-act="preset" data-k="' + k + '">' + esc(t('preset_' + k)) + '</button>').join('') +
-    '</div><div class="weights">' + ['fo', 'sor', 'soch'].map((k) => '<label class="field" for="w_' + k + '"><span>' + t({ fo: 'FO', sor: 'SOR', soch: 'SOCH' }[k]) + ', %</span>' +
-      '<input class="num" id="w_' + k + '" data-w="' + k + '" type="text" inputmode="decimal" autocomplete="off" value="' + w[k] + '"></label>').join('') +
-    '</div><p class="hint" id="wHint"></p></section>' +
-    '<section class="card"><h2>' + esc(t('dataH')) + '</h2><p class="muted small">' + esc(t('dataP')) + '</p></section>' +
-    '<section class="card"><h2>' + esc(t('installH')) + '</h2>' + install + '</section>' +
-    '<p class="about">' + esc(t('about')) + '</p></aside></div>';
-  updFx();
-}
-function updFx() {
-  const w = state.w, sum = w.fo + w.sor + w.soch, fx = $('#fx'), wh = $('#wHint');
-  if (fx) fx.textContent = t('fxTotal') + ' = ' + t('FO') + ' × ' + fmt(w.fo) + '% + ' + t('SOR') + ' × ' + fmt(w.sor) + '% + ' + t('SOCH') + ' × ' + fmt(w.soch) + '%';
-  if (wh) wh.textContent = sum === 100 ? '' : sum > 0 ? t('wSum', fmt(sum)) : t('wZero');
 }
 
 /* ================= Вставка оценок текстом ================= */
@@ -662,7 +585,7 @@ function reportCanvas() {
 function openReport() {
   if (!state.subjects.length) { toast(t('repNothing')); return; }
   const text = reportText();
-  openDialog('<div class="dlg-body"><h2>' + esc(t('repH')) + '</h2><p class="muted">' + esc(t('repP')) + '</p>' +
+  openDialog('<div class="dlg-body"><h2>' + esc(t('repH')) + '</h2>' +
     '<div class="rep"><img id="repImg" class="rep-img" alt="' + esc(t('repImgAlt')) + '"><pre class="rep-text" id="repText" tabindex="0">' + esc(text) + '</pre></div>' +
     '<div class="dlg-act"><button class="btn ghost" data-act="dlg-close">' + esc(t('close')) + '</button>' +
     '<button class="btn" data-act="rep-img">' + esc(t('repImg')) + '</button>' +
@@ -716,8 +639,7 @@ function render() {
   TABS.forEach((k) => { $('#v-' + k).hidden = ui.tab !== k; });
   $('#v-subj').classList.toggle('open', ui.open && !!cur());
   if (ui.tab === 'subj') { renderList(); renderEditor(); refresh(); }
-  else if (ui.tab === 'plan') renderPlan();
-  else renderHow();
+  else renderPlan();
 }
 function setTab(tab, keepScroll) {
   ui.tab = TABS.includes(tab) ? tab : 'subj';
@@ -822,11 +744,6 @@ function act(a, el) {
     case 'rep-copy': return copyText(reportText());
     case 'rep-share': return navigator.share({ title: 'Вытяну?', text: reportText() }).catch(() => {});
     case 'rep-img': return saveImage();
-    case 'preset': {
-      const p = C.PRESETS[el.dataset.k];
-      if (p) { state.w = { ...p }; state.preset = el.dataset.k; save(); renderHow(); }
-      return;
-    }
     case 'rate': {
       const r = Number(el.dataset.v);
       if (C.RATES.includes(r)) {
@@ -839,10 +756,6 @@ function act(a, el) {
     case 'h-': return setHours(state.hours - C.STEP);
     case 'h+': return setHours(state.hours + C.STEP);
     case 'ics': return exportIcs();
-    case 'install': {
-      if (ui.install) { ui.install.prompt(); ui.install.userChoice.finally(() => { ui.install = null; renderHow(); }); }
-      return;
-    }
     case 'peek': return $('#result').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     case 'fo-list': { ui.foList = true; renderEditor(); refresh(); const f = $('#foText'); if (f) f.focus(); return; }
   }
@@ -896,14 +809,6 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (el.id === 'impText') { updImport(); return; }
-  if (el.dataset.w) {
-    state.w[el.dataset.w] = C.toNum(el.value) ?? 0;
-    state.preset = 'custom';
-    $$('[data-act="preset"]').forEach((b) => b.classList.remove('on'));
-    save();
-    updFx();
-    return;
-  }
   if (el.id === 'hRange') { state.hours = Number(el.value); save(); updPlan(); return; }
   const s = cur();
   if (!s) return;
@@ -934,8 +839,6 @@ document.addEventListener('keydown', (e) => {
   if (e.target.id === 'foText') { e.preventDefault(); act('fo-text', e.target); }
   else if (e.target.id === 'sName') e.target.blur();
 });
-// раскрытые пояснения остаются раскрытыми, пока ученик вводит оценки
-document.addEventListener('toggle', (e) => { const k = e.target.dataset && e.target.dataset.ex; if (k) ui.ex[k] = e.target.open; }, true);
 $('#dlg').addEventListener('close', () => { document.body.appendChild($('#toast')); ui.imp = null; ui.canvas = null; if (ui.ask) { const r = ui.ask; ui.ask = null; r(false); } });
 window.addEventListener('hashchange', () => {
   const h = location.hash.slice(1), was = ui.open;
@@ -948,7 +851,6 @@ window.addEventListener('resize', () => peekCheck());
 document.addEventListener('scroll', () => requestAnimationFrame(peekCheck), { capture: true, passive: true });
 // приложение открыто в двух вкладках — держим их в одном состоянии
 window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); render(); } });
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ui.install = e; if (ui.tab === 'how') renderHow(); });
 
 /* ================= Запуск ================= */
 const start = location.hash.slice(1);

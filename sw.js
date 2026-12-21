@@ -1,6 +1,6 @@
 // Офлайн-режим «Вытяну?»: при первом открытии кладём приложение в кэш,
 // дальше отдаём из кэша сразу и тихо обновляем копию из сети.
-const CACHE = 'vytyanu-v4';
+const CACHE = 'vytyanu-v5';
 const CORE = ['./', './index.html', './styles.css', './js/core.js', './js/i18n.js', './js/app.js', './manifest.webmanifest',
   './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable.png'];
 
